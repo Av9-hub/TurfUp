@@ -8,6 +8,8 @@ Book consecutive hours at sports grounds in India and preview simulated rain-che
 
 The frontend, API and Atlas database are connected. A browser check registered a customer, searched for Lakeside Nets, booked two consecutive hours across midnight for ₹1,700 and cancelled them for a disclosed ₹850 simulated refund during a weather outage. Both hours became available again. Atlas confirmed the unique index and its partial filter.
 
+A separate live concurrency check submitted two overlapping two-hour requests for Marina Five. The winner received HTTP 200 and the other customer received HTTP 409 SLOT_UNAVAILABLE. Exactly two hours were occupied. Cross-account lookup returned 404. Cancelling the winning group recorded ₹2,400 and freed both hours.
+
 **Provider availability** — Render received HTTP 429 from Open-Meteo. Nominatim and Photon also failed from this host, so new public address submissions currently return a retryable error. The three labelled venues were geocoded through the same backend running locally against Atlas. Existing venues remain bookable. Local checks returned hourly probabilities from Open-Meteo.
 
 ## Run locally
