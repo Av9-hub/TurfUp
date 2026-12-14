@@ -278,7 +278,8 @@ function App() {
       <footer className="row">
         <span>TurfUp · All times IST · Simulated payments</span>
         <span>
-          Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · ©{" "}
+          Weather by <a href="https://open-meteo.com/">Open-Meteo</a> and{" "}
+          <a href="https://www.weatherapi.com/">WeatherAPI.com</a> · ©{" "}
           <a href="https://www.openstreetmap.org/copyright">
             OpenStreetMap contributors
           </a>

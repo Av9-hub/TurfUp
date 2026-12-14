@@ -1,4 +1,40 @@
 import test from "node:test";
+
+test("WeatherAPI fallback uses exact UTC hours, preserves zero, and rejects invalid values", async (t) => {
+  const previous = process.env.WEATHERAPI_KEY;
+  process.env.WEATHERAPI_KEY = "test-only";
+  t.after(() => {
+    if (previous === undefined) delete process.env.WEATHERAPI_KEY;
+    else process.env.WEATHERAPI_KEY = previous;
+  });
+  const { weather } = await import("./providers.js?rainBackup");
+  const start = Date.parse("2026-12-13T18:30:00Z");
+  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.startsWith("https://api.open-meteo.com/"))
+      return new Response(null, { status: 429 });
+    assert.equal(new URL(url).hostname, "api.weatherapi.com");
+    return Response.json({
+      forecast: {
+        forecastday: [
+          {
+            hour: [0, 60, 101, null].map((chance_of_rain, i) => ({
+              time_epoch: start / 1000 + i * 3600,
+              chance_of_rain,
+            })),
+          },
+        ],
+      },
+    });
+  });
+  const point = { latitude: 13, longitude: 78 };
+  const result = await weather(point, Date.now());
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map((i) => result.at(new Date(start + i * hour))),
+    [0, 60, null, null, null],
+  );
+  assert.equal(await weather(point, Date.now()), result);
+  assert.equal(mock.mock.callCount(), 2);
+});
 import assert from "node:assert/strict";
 import { weather, geocode } from "./providers.js";
 import { local, hour } from "./rules.js";
@@ -50,4 +86,3 @@ test("OSM geocoding uses a validated Photon point only when Nominatim is down", 
   assert.deepEqual(await provider.geocode("A PUBLIC SPORTS VENUE"), first);
   assert.equal(lookup.mock.callCount(), 2);
 });
-

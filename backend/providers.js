@@ -116,6 +116,46 @@ export async function weather({ latitude, longitude }, start) {
   return data;
 }
 async function load(latitude, longitude) {
+  const signal = AbortSignal.timeout(5000);
+  const primary = await openMeteo(latitude, longitude);
+  if (primary.fetchedAt || !process.env.WEATHERAPI_KEY) return primary;
+  return rainBackup(latitude, longitude, signal);
+}
+async function rainBackup(latitude, longitude, signal) {
+  try {
+    const params = new URLSearchParams({
+      key: process.env.WEATHERAPI_KEY,
+      q: latitude + "," + longitude,
+      days: 3,
+      aqi: "no",
+      alerts: "no",
+    });
+    const response = await fetch(
+      "https://api.weatherapi.com/v1/forecast.json?" + params,
+      { signal, redirect: "error" },
+    );
+    if (!response.ok) return empty;
+    const data = await response.json();
+    const values = new Map();
+    for (const day of data.forecast.forecastday) {
+      for (const row of day.hour) {
+        const p = row.chance_of_rain;
+        if (
+          Number.isSafeInteger(row.time_epoch) &&
+          Number.isFinite(p) &&
+          p >= 0 &&
+          p <= 100
+        )
+          values.set(row.time_epoch * 1000, p);
+      }
+    }
+    if (!values.size) return empty;
+    return { fetchedAt: new Date(), at: (t) => values.get(+t) ?? null };
+  } catch {
+    return empty;
+  }
+}
+async function openMeteo(latitude, longitude) {
   if (Date.now() < weatherRetry) return empty;
   try {
     const params = new URLSearchParams({
@@ -128,7 +168,7 @@ async function load(latitude, longitude) {
     const response = await fetch(
       "https://api.open-meteo.com/v1/forecast?" + params,
       {
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(process.env.WEATHERAPI_KEY ? 2800 : 4000),
         headers: {
           "User-Agent":
             process.env.GEOCODING_USER_AGENT || "TurfUpEvaluation/1.0",
@@ -159,10 +199,10 @@ async function load(latitude, longitude) {
         Number.isFinite(p[i]) && p[i] >= 0 && p[i] <= 100 ? p[i] : null,
       ]),
     );
+    if (!Array.from(values.values()).some(Number.isFinite)) return empty;
     return { fetchedAt: new Date(), at: (t) => values.get(local(t)) ?? null };
   } catch (e) {
     console.warn("Open-Meteo failed", e.name, e.cause?.code);
     return empty;
   }
 }
-
