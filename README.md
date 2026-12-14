@@ -10,7 +10,7 @@ The frontend, API and Atlas database are connected. A browser check registered a
 
 A separate live concurrency check submitted two overlapping two-hour requests for Marina Five. The winner received HTTP 200 and the other customer received HTTP 409 SLOT_UNAVAILABLE. Exactly two hours were occupied. Cross-account lookup returned 404. Cancelling the winning group recorded ₹2,400 and freed both hours.
 
-**Provider availability** — Render received HTTP 429 from Open-Meteo. Nominatim and Photon also failed from this host, so new public address submissions currently return a retryable error. The three labelled venues were geocoded through the same backend running locally against Atlas. Existing venues remain bookable. Local checks returned hourly probabilities from Open-Meteo.
+**Provider availability** — Open-Meteo returned HTTP 429 on Render. The hosted WeatherAPI fallback subsequently returned real hourly rain probabilities for all 57 slots checked across three venues for 15 December 2026. Nominatim and Photon also failed from this host, so new public address submissions currently return a retryable error. The three labelled venues were geocoded through the same backend running locally against Atlas. Existing venues remain bookable. Local checks returned hourly probabilities from Open-Meteo.
 
 ## Run locally
 
@@ -54,6 +54,7 @@ Set the following in backend/.env locally, then run `npm run dev` for watch mode
 | --- | --- |
 | MONGODB_URI | Atlas connection string including database name and URL-encoded credentials |
 | JWT_SECRET | Random value from the command above, at least 32 characters |
+| WEATHERAPI_KEY | Optional private WeatherAPI.com key for three-day fallback forecasts. Configure only on the backend. |
 | JWT_EXPIRES_IN | Defaults to 1d |
 | FRONTEND_ORIGIN | Exact browser origin, locally http://localhost:5173 |
 | GEOCODING_USER_AGENT | Identify the app and contact, e.g. TurfUpEvaluation/1.0 (https://github.com/Av9-hub/TurfUp) |
@@ -67,7 +68,7 @@ cd backend
 npm test
 ```
 
-The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 21 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
+The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 22 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 
@@ -114,7 +115,7 @@ All paths below are relative to /api. Errors include code and message. A fresh q
 
 Geocoding uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit venue submission, with identifying User-Agent, bounded cache, timeout and at most one request per second on the single instance. When Nominatim fails, [Photon](https://github.com/komoot/photon) provides an occasional-use OpenStreetMap fallback. A genuine no-match requires a new address. Public venue addresses only. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hourly precipitation probability is matched to the local booked hour and grouped as low (0–29%), moderate (30–59%) or high (60–100%). The [free API](https://open-meteo.com/en/pricing) is for non-commercial use and subject to quotas. The app requests 16 days, caches by coordinates and coverage for up to 30 minutes, and treats missing or malformed data as unavailable. Forecasts are predictions. Cache and rate limits reset on restart.
+Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hourly precipitation probability is matched to the local booked hour and grouped as low (0–29%), moderate (30–59%) or high (60–100%). The [free API](https://open-meteo.com/en/pricing) is for non-commercial use and subject to quotas. If Open-Meteo is unavailable, [WeatherAPI.com](https://www.weatherapi.com/) provides up to three days of hourly chance of rain when configured. The UTC epoch of each forecast must match the slot exactly. The app requests 16 days from Open-Meteo, caches by coordinates and coverage for up to 30 minutes, and treats missing or malformed data as unavailable. Forecasts are predictions. Cache and rate limits reset on restart.
 
 ## Three-minute demo and code walkthrough
 
