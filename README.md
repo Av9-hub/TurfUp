@@ -73,6 +73,22 @@ The Node test runner and Supertest start their own disposable replica set and in
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 
+## Project structure
+
+TurfUp is a modular MERN monolith. The React client and Express API deploy separately. The backend owns pricing, authorization, weather and reservation state.
+
+| Folder | Responsibility |
+| --- | --- |
+| [backend/routes](backend/routes) | Map REST endpoints to middleware and controllers |
+| [backend/middleware](backend/middleware) | Authenticate sessions, enforce owner access and limit requests |
+| [backend/controllers](backend/controllers) | Handle HTTP requests for authentication, turfs, bookings and reports |
+| [backend/services](backend/services) | Apply booking and refund rules, manage transactions and call providers |
+| [backend/models](backend/models) | Define Mongoose schemas, validators and indexes |
+| [frontend/src/pages](frontend/src/pages) | Render discovery, authentication, turf details, booking history and owner screens |
+| [frontend/src/components](frontend/src/components) | Share turf cards, weather indicators and booking summaries |
+| [frontend/src/hooks](frontend/src/hooks) and [services](frontend/src/services) | Manage request state and authenticated API calls |
+| [frontend/src/context](frontend/src/context) and [utils](frontend/src/utils) | Share session state and format dates and currency |
+
 ## How reservations work
 
 - React, Vite, Tailwind and React Router call the Express API with fetch. Passwords are hashed with bcrypt. Expiring JWTs are held in sessionStorage and sent as Bearer tokens. Current roles and resource ownership come from MongoDB on every protected operation.
@@ -123,10 +139,8 @@ Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://
 1. Sign up and choose Become a Turf Owner. Publish a turf with a recognizable public address and distinct whole-hour opening and closing times. Show the listing and its hourly price.
 2. Use a different browser session as a customer. Search by location or sport, inspect availability and select adjacent future hours. Acknowledge any high rain risk and confirm. Show the reference in My Bookings.
 3. Open the refund preview. Explain the 24-hour and 60% boundaries, then confirm cancellation. Return to the turf and show the released hours. Check the owner dashboard for simulated totals.
-4. Show [models.js](backend/models.js) for the partial index, [bookings.js](backend/bookings.js) for atomic writes, [rules.js](backend/rules.js) for thresholds, [providers.js](backend/providers.js) for real weather and [core.test.js](backend/core.test.js) for concurrency. Run the tests to show boundary cases independent of live weather.
+4. Show [Booking.js](backend/models/Booking.js) for the partial index, [bookings.js](backend/services/bookings.js) for atomic writes, [rules.js](backend/services/rules.js) for thresholds, [providers.js](backend/services/providers.js) for real weather and [core.test.js](backend/core.test.js) for concurrency. Run the tests to show boundary cases independent of live weather.
 
 ## Scope
 
 No real payments, verification, password reset, Google login, OTP, automatic alerts, holds, partial cancellation, direct rescheduling or owner cancellation. One daily schedule per turf. Browser token storage is exposed to any successful same-origin script injection. Before production, review provider licensing, strengthen identity and session management, add observability, paginate long histories, and reassess single-process caching and quotas. Near me uses the browser location only on request and calculates approximate straight-line distance on the device. Denying permission leaves normal search available.
-
-

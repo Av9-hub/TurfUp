@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
-import { local, hour } from "./rules.js";
+import { local, hour } from "./services/rules.js";
 const origin = process.argv[2];
 if (!origin || !/^https:\/\/[\w.-]+$|^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
   throw Error("Supply the dedicated demo API origin");

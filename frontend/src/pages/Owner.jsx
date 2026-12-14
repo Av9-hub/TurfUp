@@ -1,7 +1,11 @@
-import React, { useState, useContext } from "react";
-import { api, Session, Card, money, useLoad, useAction } from "./shared";
-import { Summary } from "./play";
-
+import React from "react";
+import { useState, useContext } from "react";
+import { Session } from "../context/Session";
+import { api } from "../services/api";
+import { useAction, useLoad } from "../hooks/requests";
+import { money } from "../utils/format";
+import { Card } from "../components/Card";
+import { Summary } from "../components/Summary";
 export default function Owner() {
   const { user, setUser } = useContext(Session);
   const [run, busy, error] = useAction();

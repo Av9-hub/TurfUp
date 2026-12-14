@@ -18,12 +18,12 @@ test("Geoapify accepts venue coordinates and rejects city-only results", async (
       ],
     }),
   );
-  const venue = await import("./providers.js?venue");
+  const venue = await import("./services/providers.js?venue");
   assert.deepEqual(await venue.geocode("amenity"), {
     latitude: 12.95,
     longitude: 77.58,
   });
-  const city = await import("./providers.js?city");
+  const city = await import("./services/providers.js?city");
   await assert.rejects(city.geocode("city"), { status: 400 });
 });
 
@@ -34,7 +34,7 @@ test("WeatherAPI fallback uses exact UTC hours, preserves zero, and rejects inva
     if (previous === undefined) delete process.env.WEATHERAPI_KEY;
     else process.env.WEATHERAPI_KEY = previous;
   });
-  const { weather } = await import("./providers.js?rainBackup");
+  const { weather } = await import("./services/providers.js?rainBackup");
   const start = Date.parse("2026-12-13T18:30:00Z");
   const mock = t.mock.method(globalThis, "fetch", async (url) => {
     if (url.startsWith("https://api.open-meteo.com/"))
@@ -63,8 +63,8 @@ test("WeatherAPI fallback uses exact UTC hours, preserves zero, and rejects inva
   assert.equal(mock.mock.callCount(), 2);
 });
 import assert from "node:assert/strict";
-import { weather, geocode } from "./providers.js";
-import { local, hour } from "./rules.js";
+import { weather, geocode } from "./services/providers.js";
+import { local, hour } from "./services/rules.js";
 
 test("Timeout, malformed probabilities, cache, horizon and location isolation", async (t) => {
   const now = Date.now();
@@ -95,7 +95,7 @@ test("Timeout, malformed probabilities, cache, horizon and location isolation", 
   assert.equal(mock.mock.callCount(), 5);
 });
 test("OSM geocoding uses a validated Photon point only when Nominatim is down", async (t) => {
-  const provider = await import("./providers.js?fallback");
+  const provider = await import("./services/providers.js?fallback");
   const lookup = t.mock.method(globalThis, "fetch", async (url) => {
     if (url.startsWith("https://nominatim.")) return { ok: false, status: 503 };
     assert(url.startsWith("https://photon.komoot.io/"));

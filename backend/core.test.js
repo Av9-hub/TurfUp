@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { app } from "./app.js";
 import { Booking, connect } from "./models.js";
-import { refund, hour, grid, local, check } from "./rules.js";
+import { refund, hour, grid, local, check } from "./services/rules.js";
 
 for (const [left, rain, amount] of [
   [25 * hour, null, 101],
