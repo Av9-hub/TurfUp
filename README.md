@@ -10,7 +10,7 @@ The frontend, API and Atlas database are connected. A browser check registered a
 
 A separate live concurrency check submitted two overlapping two-hour requests for Marina Five. The winner received HTTP 200 and the other customer received HTTP 409 SLOT_UNAVAILABLE. Exactly two hours were occupied. Cross-account lookup returned 404. Cancelling the winning group recorded ₹2,400 and freed both hours.
 
-**Provider availability** — Open-Meteo returned HTTP 429 on Render. The hosted WeatherAPI fallback subsequently returned real hourly rain probabilities for all 57 slots checked across three venues for 15 December 2026. Nominatim and Photon also failed from this host, so new public address submissions currently return a retryable error. The three labelled venues were geocoded through the same backend running locally against Atlas. Existing venues remain bookable. Local checks returned hourly probabilities from Open-Meteo.
+**Provider availability** — Open-Meteo returned HTTP 429 on Render. The hosted WeatherAPI fallback subsequently returned real hourly rain probabilities for all 57 slots checked across three venues for 15 December 2026. Geoapify resolved the public Bengaluru landmark on Render. Garden Field · Demo appeared in public search with 16 hourly slots. Local checks returned hourly probabilities from Open-Meteo.
 
 ## Run locally
 
@@ -54,6 +54,7 @@ Set the following in backend/.env locally, then run `npm run dev` for watch mode
 | --- | --- |
 | MONGODB_URI | Atlas connection string including database name and URL-encoded credentials |
 | JWT_SECRET | Random value from the command above, at least 32 characters |
+| GEOAPIFY_KEY | Private backend key for hosted address lookup. |
 | WEATHERAPI_KEY | Optional private WeatherAPI.com key for three-day fallback forecasts. Configure only on the backend. |
 | JWT_EXPIRES_IN | Defaults to 1d |
 | FRONTEND_ORIGIN | Exact browser origin, locally http://localhost:5173 |
@@ -68,7 +69,7 @@ cd backend
 npm test
 ```
 
-The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 22 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
+The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 23 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 
@@ -113,7 +114,7 @@ All paths below are relative to /api. Errors include code and message. A fresh q
 3. Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) with frontend as root, npm ci, npm run build and dist output. Set VITE_API_BASE_URL to the HTTPS API including /api. Set Render FRONTEND_ORIGIN to the exact HTTPS production frontend origin. vercel.json handles direct SPA routes. Redeploy after changing environment settings. These deployments were initiated manually, so a Git push alone does not guarantee a new release.
 4. Verify health, direct SPA routes and the walkthrough below before sharing. No uptime pingers or paid add-ons.
 
-Geocoding uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit venue submission, with identifying User-Agent, bounded cache, timeout and at most one request per second on the single instance. When Nominatim fails, [Photon](https://github.com/komoot/photon) provides an occasional-use OpenStreetMap fallback. A genuine no-match requires a new address. Public venue addresses only. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Hosted geocoding is powered by [Geoapify](https://www.geoapify.com/). Without a key or on service failure, the backend uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit venue submission, with identifying User-Agent, bounded cache, timeout and at most one request per second on the single instance. When Nominatim fails, [Photon](https://github.com/komoot/photon) provides an occasional-use OpenStreetMap fallback. A genuine no-match requires a new address. Public venue addresses only. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hourly precipitation probability is matched to the local booked hour and grouped as low (0–29%), moderate (30–59%) or high (60–100%). The [free API](https://open-meteo.com/en/pricing) is for non-commercial use and subject to quotas. If Open-Meteo is unavailable, [WeatherAPI.com](https://www.weatherapi.com/) provides up to three days of hourly chance of rain when configured. The UTC epoch of each forecast must match the slot exactly. The app requests 16 days from Open-Meteo, caches by coordinates and coverage for up to 30 minutes, and treats missing or malformed data as unavailable. Forecasts are predictions. Cache and rate limits reset on restart.
 
