@@ -427,4 +427,8 @@ dialog::backdrop {
     font-size: 23px;
   }
 }
-.search .btn, .search svg { flex: none; white-space: nowrap; }
+.search .btn,
+.search svg {
+  flex: none;
+  white-space: nowrap;
+}

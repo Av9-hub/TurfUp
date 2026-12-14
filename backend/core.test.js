@@ -195,6 +195,66 @@ test("Replica set API", async (t) => {
       await book(a, payload([1])).expect(404);
       await call(a, base).expect(200);
       await call(a, "bookings/my").expect(200);
+      await call(owner, path + "/status", { isActive: true }, "patch").expect(
+        200,
+      );
+      await book(a, payload([1]))
+        .expect(409)
+        .expect((r) => assert.equal(r.body.details.total, 120000));
+      const filtered = await call(b, "owner/stats?turfId=" + turfId).expect(
+        200,
+      );
+      assert.equal(filtered.body.gross, 0);
+    },
+  );
+  await t.test("Entire group rejected once one slot starts", async () => {
+    const p = payload([10, 11], { turfId: other });
+    await book(b, p).expect(200);
+    const route = "bookings/" + p.requestId;
+    const quote = await call(b, route + "/refund-preview").expect(200);
+    // Only the disposable test replica is changed here.
+    await Booking.updateOne(
+      { bookingGroupId: p.requestId, position: 0 },
+      {
+        $set: {
+          startTime: new Date(first - 2 * hour),
+          endTime: new Date(first - hour),
+        },
+      },
+    );
+    await call(b, route + "/cancel", quote.body)
+      .expect(409)
+      .expect((r) => assert.equal(r.body.code, "SLOT_STARTED"));
+    assert.equal(
+      await Booking.countDocuments({
+        bookingGroupId: p.requestId,
+        status: "confirmed",
+      }),
+      2,
+    );
+  });
+  await t.test(
+    "Advance cancellation ignores weather, reconfirms changed terms and persists once",
+    async () => {
+      const p = payload([2, 3], {
+        turfId: other,
+        operatingDate: local(first - 2 * hour + 24 * hour).slice(0, 10),
+        slotStarts: [iso(26), iso(27)],
+      });
+      await book(a, p).expect(200);
+      const route = "bookings/" + p.requestId;
+      const { body: q } = await call(a, route + "/refund-preview").expect(200);
+      assert.equal(q.total, 200000);
+      assert(
+        q.slots.every(
+          (s) => s.reason === "ADVANCE_CANCELLATION" && s.rain === null,
+        ),
+      );
+      const cancel = (body) => call(a, route + "/cancel", body);
+      await cancel({ ...q, total: 1 }).expect(409);
+      const saved = await cancel(q).expect(200);
+      const replay = await cancel(q).expect(200);
+      assert.deepEqual(saved.body, replay.body);
     },
   );
 });

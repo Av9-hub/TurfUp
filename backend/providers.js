@@ -64,8 +64,10 @@ export async function weather({ latitude, longitude }, start) {
   );
   const cached = forecasts.get(key);
   if (cached?.until > Date.now()) return cached.result;
-  calls = calls.filter((t) => Date.now() - t < 60000);
-  if (calls.length >= 60) return empty;
+  // Budget conservatively for the longer 16-day request on the demo tier.
+  const now = Date.now();
+  calls = calls.filter((t) => now - t < 24 * hour);
+  if (calls.length >= 2500 || calls.at(-60) > now - 60000) return empty;
   calls.push(Date.now());
   const result = load(latitude, longitude);
   put(forecasts, key, { until: Date.now() + 1800000, result });

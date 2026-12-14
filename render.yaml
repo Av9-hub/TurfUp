@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: turfup-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.20.0"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: GEOCODING_USER_AGENT
+        value: "TurfUpEvaluation/1.0 (https://github.com/Av9-hub/TurfUp)"
