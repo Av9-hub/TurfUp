@@ -257,4 +257,72 @@ test("Replica set API", async (t) => {
       assert.deepEqual(saved.body, replay.body);
     },
   );
+  await t.test(
+    "An edit during forecast fetch invalidates the booking quote",
+    async () => {
+      let edited = false;
+      const racing = request(
+        app({
+          weather: async () => {
+            if (!edited) {
+              edited = true;
+              await patch({ pricePerHour: "1300" }).expect(200);
+            }
+            return { at: () => 0, fetchedAt: new Date() };
+          },
+        }),
+      );
+      const p = payload([13], { expectedTotalPaise: 120000 });
+      const response = await racing
+        .post("/api/bookings")
+        .set("Authorization", "Bearer " + a)
+        .send(p)
+        .expect(409);
+      assert.equal(response.body.code, "QUOTE_CHANGED");
+      assert.equal(response.body.details.total, 130000);
+      assert.equal(
+        await Booking.countDocuments({ bookingGroupId: p.requestId }),
+        0,
+      );
+      await book(a, { ...p, expectedTotalPaise: 130000 }).expect(200);
+    },
+  );
+  await t.test(
+    "Overlapping idempotent retries have one stored group and cannot be reused by a different user",
+    async () => {
+      const p = payload([12, 13], { turfId: other });
+      const [x, y] = await Promise.all([book(a, p), book(a, p)]);
+      assert.equal(x.status, 200);
+      assert.equal(y.status, 200);
+      assert.equal(x.body.slots[0]._id, y.body.slots[0]._id);
+      assert.equal(
+        await Booking.countDocuments({ bookingGroupId: p.requestId }),
+        2,
+      );
+      await book(b, p).expect(409);
+      await book(a, { ...p, slotStarts: [iso(14)] }).expect(409);
+    },
+  );
+  await t.test(
+    "Signup normalization, failed login and session privacy",
+    async () => {
+      await http
+        .post("/api/auth/register")
+        .send({ name: "duplicate", email: " ALICE@EXAMPLE.ORG ", password })
+        .expect(409);
+      await http
+        .post("/api/auth/login")
+        .send({ email: "alice@example.org", password: randomUUID() })
+        .expect(401);
+      const login = await http
+        .post("/api/auth/login")
+        .send({ email: " Alice@example.org ", password })
+        .expect(200);
+      const me = await call(login.body.token, "auth/me").expect(200);
+      assert.equal(me.body.email, "alice@example.org");
+      assert.equal(me.body.isOwner, false);
+      assert(!("passwordHash" in me.body));
+      await call("invalid", "auth/me").expect(401);
+    },
+  );
 });

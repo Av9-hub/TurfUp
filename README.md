@@ -59,7 +59,7 @@ cd backend
 npm test
 ```
 
-The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 17 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
+The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 20 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 
@@ -118,4 +118,5 @@ Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://
 ## Scope
 
 No real payments, verification, password reset, Google login, OTP, automatic alerts, holds, partial cancellation, direct rescheduling or owner cancellation. One daily schedule per turf. Browser token storage is exposed to any successful same-origin script injection. Before production, review provider licensing, strengthen identity and session management, add observability, paginate long histories, and reassess single-process caching and quotas. Near me uses the browser location only on request and calculates approximate straight-line distance on the device. Denying permission leaves normal search available.
+
 
