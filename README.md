@@ -69,7 +69,7 @@ cd backend
 npm test
 ```
 
-The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 23 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
+The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 24 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 

@@ -33,7 +33,19 @@ export default function Auth({ register }) {
       {register && (
         <label>
           Name
-          <input name="name" required maxLength="80" />
+          <input
+            name="name"
+            required
+            maxLength="80"
+            autoComplete="name"
+            onInput={({ currentTarget: input }) => {
+              const valid =
+                /\p{L}/u.test(input.value) && !/\p{N}/u.test(input.value);
+              input.setCustomValidity(
+                valid ? "" : "Enter a name with letters and no numbers.",
+              );
+            }}
+          />
         </label>
       )}
       <label>

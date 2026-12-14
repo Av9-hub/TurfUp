@@ -21,6 +21,10 @@ export const credentials = (mode) => async (req, res) => {
   let user;
   if (mode === "register") {
     const name = field(req.body.name, 80);
+    check(
+      /\p{L}/u.test(name) && !/\p{N}/u.test(name),
+      "Enter a name with letters and no numbers.",
+    );
     try {
       user = await User.create({
         name,

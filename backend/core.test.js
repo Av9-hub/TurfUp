@@ -82,6 +82,21 @@ test("Replica set API", async (t) => {
   const owner = await signup("owner"),
     a = await signup("alice"),
     b = await signup("bob");
+  await t.test(
+    "Signup rejects digits in names and accepts multilingual names",
+    async () => {
+      for (const name of ["123", "Alex2", "अजय३", "---"]) {
+        await http
+          .post("/api/auth/register")
+          .send({ name, email: "check@example.org", password })
+          .expect(400);
+      }
+      await http
+        .post("/api/auth/register")
+        .send({ name: "अजय D’Souza", email: "check@example.org", password })
+        .expect(200);
+    },
+  );
   const hh = (i) => local(first + i * hour).slice(11);
   const data = {
     name: "Arena",
