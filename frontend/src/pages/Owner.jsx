@@ -1,3 +1,4 @@
+import { endpoints } from "../config/urls";
 import React from "react";
 import { useState, useContext } from "react";
 import { Session } from "../context/Session";
@@ -23,7 +24,7 @@ export default function Owner() {
           disabled={busy}
           onClick={() =>
             run(async () =>
-              setUser(await api("/auth/become-owner", {}, "PATCH")),
+              setUser(await api(endpoints.becomeOwner, {}, "PATCH")),
             )
           }
         >
@@ -34,7 +35,7 @@ export default function Owner() {
   return <Dashboard />;
 }
 function Dashboard() {
-  const [turfs, reload, pending] = useLoad("/owner/turfs");
+  const [turfs, reload, pending] = useLoad(endpoints.ownerTurfs);
   const [edit, set] = useState(null);
   const [run, busy, error] = useAction();
   if (edit)
@@ -74,7 +75,7 @@ function Dashboard() {
                   onClick={() =>
                     run(async () => {
                       await api(
-                        "/turfs/" + t._id + "/status",
+                        endpoints.status(t._id),
                         { isActive: !t.isActive },
                         "PATCH",
                       );
@@ -95,8 +96,8 @@ function Dashboard() {
 }
 function Report({ turfs }) {
   const [filter, set] = useState("");
-  const [stats, , loading] = useLoad("/owner/stats" + filter);
-  const [groups, , pending] = useLoad("/owner/bookings" + filter);
+  const [stats, , loading] = useLoad(endpoints.ownerStats + filter);
+  const [groups, , pending] = useLoad(endpoints.ownerBookings + filter);
   return (
     <section className="mt-12">
       <div className="row">
@@ -144,11 +145,7 @@ function Editor({ t, close, saved }) {
         e.preventDefault();
         const body = Object.fromEntries(new FormData(e.target));
         run(async () => {
-          await api(
-            "/turfs" + (t._id ? "/" + t._id : ""),
-            body,
-            t._id ? "PATCH" : "POST",
-          );
+          await api(endpoints.listing(t._id), body, t._id ? "PATCH" : "POST");
           saved();
         });
       }}

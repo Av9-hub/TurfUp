@@ -1,3 +1,4 @@
+import { pages, endpoints } from "../config/urls";
 import React from "react";
 import { useContext } from "react";
 import { Link, useLocation, Navigate } from "react-router-dom";
@@ -8,7 +9,7 @@ export default function Auth({ register }) {
   const { user, setUser } = useContext(Session);
   const [run, busy, error] = useAction();
   const location = useLocation();
-  if (user) return <Navigate to={location.state?.from || "/"} replace />;
+  if (user) return <Navigate to={location.state?.from || pages.home} replace />;
   return (
     <form
       className="compact card"
@@ -17,7 +18,7 @@ export default function Auth({ register }) {
         const body = Object.fromEntries(new FormData(e.target));
         run(async () => {
           const r = await api(
-            register ? "/auth/register" : "/auth/login",
+            register ? endpoints.register : endpoints.login,
             body,
           );
           sessionStorage.token = r.token;
@@ -57,7 +58,7 @@ export default function Auth({ register }) {
       <Link
         className="link"
         state={location.state}
-        to={register ? "/login" : "/register"}
+        to={register ? pages.login : pages.register}
       >
         {register ? "Already registered? Sign in" : "New here? Create account"}
       </Link>

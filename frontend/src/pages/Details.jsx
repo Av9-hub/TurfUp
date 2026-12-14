@@ -1,3 +1,4 @@
+import { pages, endpoints } from "../config/urls";
 import React from "react";
 import { useState, useContext } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -11,12 +12,10 @@ export function Details() {
   const { id } = useParams();
   const [date, setDate] = useState(day());
   const [notice, setNotice] = useState("");
-  const [data, reload, pending] = useLoad(
-    "/turfs/" + id + "/slots?date=" + date,
-  );
+  const [data, reload, pending] = useLoad(endpoints.slots(id, date));
   return (
     <>
-      <Link className="link" to="/">
+      <Link className="link" to={pages.home}>
         ← Explore
       </Link>
       <div className="row my-5">
@@ -78,7 +77,7 @@ function Schedule({ turf: t, slots, date, reload, setNotice }) {
     run(async () => {
       try {
         done(
-          await api("/bookings", {
+          await api(endpoints.bookings, {
             requestId,
             turfId: t._id,
             operatingDate: date,
@@ -116,7 +115,7 @@ function Schedule({ turf: t, slots, date, reload, setNotice }) {
       <div className="compact card">
         <h2>Booking confirmed</h2>
         <Summary group={result} />
-        <Link className="btn" to="/bookings">
+        <Link className="btn" to={pages.bookings}>
           My Bookings
         </Link>
       </div>
@@ -210,8 +209,8 @@ function Schedule({ turf: t, slots, date, reload, setNotice }) {
           ) : (
             <Link
               className="btn mt-4"
-              state={{ from: "/turf/" + t._id }}
-              to="/login"
+              state={{ from: pages.turf(t._id) }}
+              to={pages.login}
             >
               Sign in to book
             </Link>

@@ -1,3 +1,4 @@
+import { pages, links, endpoints } from "./config/urls";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -25,7 +26,7 @@ function App() {
   const [failed, fail] = useState(false);
   useEffect(() => {
     if (sessionStorage.token)
-      api("/auth/me")
+      api(endpoints.me)
         .then(setUser)
         .catch(() => fail(true));
   }, []);
@@ -45,19 +46,19 @@ function App() {
     user ? (
       page
     ) : (
-      <Navigate to="/login" state={{ from: location.pathname }} replace />
+      <Navigate to={pages.login} state={{ from: location.pathname }} replace />
     );
   return (
     <Session.Provider value={{ user, setUser }}>
       <header>
         <nav className="row">
-          <Link to="/" className="logo">
+          <Link to={pages.home} className="logo">
             Turf<span>Up</span>
           </Link>
           <div className="links">
-            <NavLink to="/">Explore</NavLink>
-            <NavLink to="/bookings">My Bookings</NavLink>
-            <NavLink to="/owner">
+            <NavLink to={pages.home}>Explore</NavLink>
+            <NavLink to={pages.bookings}>My Bookings</NavLink>
+            <NavLink to={pages.owner}>
               {user?.isOwner ? "Owner Dashboard" : "Become a Turf Owner"}
             </NavLink>
           </div>
@@ -67,13 +68,13 @@ function App() {
               onClick={() => {
                 sessionStorage.removeItem("token");
                 setUser(null);
-                nav("/");
+                nav(pages.home);
               }}
             >
               Sign out
             </button>
           ) : (
-            <Link to="/login" className="btn">
+            <Link to={pages.login} className="btn">
               Sign in
             </Link>
           )}
@@ -81,24 +82,22 @@ function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Explore />} />
-          <Route path="/login" element={<Auth />} />
-          <Route path="/register" element={<Auth register />} />
-          <Route path="/owner" element={protect(<Owner />)} />
-          <Route path="/bookings" element={protect(<History />)} />
-          <Route path="/turf/:id" element={<Details />} />
-          <Route path="*" element={<Navigate to="/" />} />
+          <Route path={pages.home} element={<Explore />} />
+          <Route path={pages.login} element={<Auth />} />
+          <Route path={pages.register} element={<Auth register />} />
+          <Route path={pages.owner} element={protect(<Owner />)} />
+          <Route path={pages.bookings} element={protect(<History />)} />
+          <Route path={pages.details} element={<Details />} />
+          <Route path="*" element={<Navigate to={pages.home} />} />
         </Routes>
       </main>
       <footer className="row">
         <span>TurfUp · All times IST · Simulated payments</span>
         <span>
-          Weather by <a href="https://open-meteo.com/">Open-Meteo</a> and{" "}
-          <a href="https://www.weatherapi.com/">WeatherAPI.com</a> · ©{" "}
-          <a href="https://www.openstreetmap.org/copyright">
-            OpenStreetMap contributors
-          </a>
-          {" · "}Powered by <a href="https://www.geoapify.com/">Geoapify</a>
+          Weather by <a href={links.openMeteo}>Open-Meteo</a> and{" "}
+          <a href={links.weatherApi}>WeatherAPI.com</a> · ©{" "}
+          <a href={links.osm}>OpenStreetMap contributors</a>
+          {" · "}Powered by <a href={links.geoapify}>Geoapify</a>
         </span>
       </footer>
     </Session.Provider>

@@ -1,3 +1,4 @@
+import { pages, endpoints } from "../config/urls";
 import React from "react";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import { useAction, useLoad } from "../hooks/requests";
 import { money, dateTime } from "../utils/format";
 import { Summary, reasons } from "../components/Summary";
 export function History() {
-  const [groups, reload, pending] = useLoad("/bookings/my");
+  const [groups, reload, pending] = useLoad(endpoints.myBookings);
   const [id, set] = useState(null);
   return (
     <>
@@ -15,7 +16,7 @@ export function History() {
       {!groups ? (
         pending
       ) : !groups.length ? (
-        <Link to="/" className="link">
+        <Link to={pages.home} className="link">
           Find your first turf →
         </Link>
       ) : (
@@ -43,14 +44,14 @@ function Refund({ id, close, reload }) {
   const ref = useRef();
   const [quote, set] = useState();
   const [run, busy, error] = useAction();
-  const base = "/bookings/" + id;
+
   const finish = () => {
     close();
     reload();
   };
   function retry() {
     run(async () => {
-      const q = await api(base + "/refund-preview");
+      const q = await api(endpoints.preview(id));
       if (q.bookingGroupId) return finish();
       set(q);
     });
@@ -62,7 +63,7 @@ function Refund({ id, close, reload }) {
   function confirm() {
     run(async () => {
       try {
-        await api(base + "/cancel", quote);
+        await api(endpoints.cancel(id), quote);
         finish();
       } catch (e) {
         if (e.code === "REFUND_CHANGED") set(e.details);

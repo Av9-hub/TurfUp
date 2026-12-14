@@ -1,3 +1,4 @@
+import { providerUrls } from "../config/urls.js";
 import { check, local, hour } from "./rules.js";
 const locations = new Map(),
   forecasts = new Map();
@@ -16,10 +17,10 @@ async function geoBackup(address) {
       format: "json",
       limit: 1,
     });
-    const response = await fetch(
-      "https://api.geoapify.com/v1/geocode/search?" + params,
-      { signal: AbortSignal.timeout(4500), redirect: "error" },
-    );
+    const response = await fetch(providerUrls.geoapify + "?" + params, {
+      signal: AbortSignal.timeout(4500),
+      redirect: "error",
+    });
     if (!response.ok) return;
     const { results } = await response.json();
     if (!Array.isArray(results)) return;
@@ -55,13 +56,10 @@ export async function geocode(address) {
         format: "jsonv2",
         limit: "1",
       });
-      const response = await fetch(
-        "https://nominatim.openstreetmap.org/search?" + query,
-        {
-          headers: { "User-Agent": process.env.GEOCODING_USER_AGENT },
-          signal: AbortSignal.timeout(5000),
-        },
-      );
+      const response = await fetch(providerUrls.nominatim + "?" + query, {
+        headers: { "User-Agent": process.env.GEOCODING_USER_AGENT },
+        signal: AbortSignal.timeout(5000),
+      });
       if (response.ok) rows = await response.json();
       else {
         nominatimRetry = Date.now() + 30 * 60000;
@@ -78,7 +76,7 @@ export async function geocode(address) {
         limit: "1",
         lang: "en",
       });
-      const response = await fetch("https://photon.komoot.io/api/?" + params, {
+      const response = await fetch(providerUrls.photon + "?" + params, {
         headers: { "User-Agent": process.env.GEOCODING_USER_AGENT },
         signal: AbortSignal.timeout(4000),
       });
@@ -159,10 +157,10 @@ async function rainBackup(latitude, longitude, signal) {
       aqi: "no",
       alerts: "no",
     });
-    const response = await fetch(
-      "https://api.weatherapi.com/v1/forecast.json?" + params,
-      { signal, redirect: "error" },
-    );
+    const response = await fetch(providerUrls.weatherApi + "?" + params, {
+      signal,
+      redirect: "error",
+    });
     if (!response.ok) return empty;
     const data = await response.json();
     const values = new Map();
@@ -194,16 +192,13 @@ async function openMeteo(latitude, longitude) {
       hourly: "precipitation_probability",
       forecast_days: 16,
     });
-    const response = await fetch(
-      "https://api.open-meteo.com/v1/forecast?" + params,
-      {
-        signal: AbortSignal.timeout(process.env.WEATHERAPI_KEY ? 2800 : 4000),
-        headers: {
-          "User-Agent":
-            process.env.GEOCODING_USER_AGENT || "TurfUpEvaluation/1.0",
-        },
+    const response = await fetch(providerUrls.openMeteo + "?" + params, {
+      signal: AbortSignal.timeout(process.env.WEATHERAPI_KEY ? 2800 : 4000),
+      headers: {
+        "User-Agent":
+          process.env.GEOCODING_USER_AGENT || "TurfUpEvaluation/1.0",
       },
-    );
+    });
     if (!response.ok) {
       if (response.status === 429)
         weatherRetry =

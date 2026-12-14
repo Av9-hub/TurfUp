@@ -1,3 +1,4 @@
+import { pages, endpoints } from "../config/urls";
 import React from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -36,9 +37,7 @@ export default function Explore() {
       { timeout: 8000, maximumAge: 60000 },
     );
   }
-  const [list, , pending] = useLoad(
-    "/turfs?search=" + encodeURIComponent(query),
-  );
+  const [list, , pending] = useLoad(endpoints.search(query));
   const data = position
     ? list
         ?.map((t) => ({ ...t, km: distanceKm(position, t) }))
@@ -122,7 +121,7 @@ export default function Explore() {
           {query ? (
             <p>Try a different sport or area.</p>
           ) : (
-            <Link to="/owner" className="link">
+            <Link to={pages.owner} className="link">
               List your turf <ArrowRight size={17} />
             </Link>
           )}

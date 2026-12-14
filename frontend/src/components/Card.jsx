@@ -1,3 +1,4 @@
+import { pages } from "../config/urls";
 import React from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -32,7 +33,7 @@ export function Card({ t, children }) {
         <div className="row mt-5">
           <b>{money(t.pricePerHour)} / hr</b>
           {children || (
-            <Link className="btn" to={"/turf/" + t._id}>
+            <Link className="btn" to={pages.turf(t._id)}>
               View slots <ArrowUpRight size={18} />
             </Link>
           )}
