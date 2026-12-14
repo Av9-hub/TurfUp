@@ -4,6 +4,12 @@ Book consecutive hours at sports grounds in India and preview simulated rain-che
 
 [Open TurfUp](https://turfup-av9-hub.vercel.app) · [API health](https://turfup-api-av9.onrender.com/api/health) · [Public turf API](https://turfup-api-av9.onrender.com/api/turfs) · [GitHub](https://github.com/Av9-hub/TurfUp)
 
+## Deployment check · 14 December 2026
+
+The frontend, API and Atlas database are connected. A browser check registered a customer, searched for Lakeside Nets, booked two consecutive hours across midnight for ₹1,700 and cancelled them for a disclosed ₹850 simulated refund during a weather outage. Both hours became available again. Atlas confirmed the unique index and its partial filter.
+
+**Provider availability** — Render received HTTP 429 from Open-Meteo. Nominatim and Photon also failed from this host, so new public address submissions currently return a retryable error. The three labelled venues were geocoded through the same backend running locally against Atlas. Existing venues remain bookable. Local checks returned hourly probabilities from Open-Meteo.
+
 ## Run locally
 
 Use Node.js 22.20 or compatible newer Node and npm. Run the following from the repository root in two PowerShell terminals.
@@ -59,7 +65,7 @@ cd backend
 npm test
 ```
 
-The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 20 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
+The Node test runner and Supertest start their own disposable replica set and inject deterministic providers. They never use the application database. All 21 tests passed during development. Cases include exact thresholds, odd paise, invalid and past selections, overnight alignment, one winner under contention, group rollback, duplicate requests, cancellation races, changed terms, price snapshots, owner isolation, an edit during forecast lookup, simultaneous identical retries, login privacy, immediate rebooking, deactivation, timeout, invalid forecasts and cache separation.
 
 For an optional **write-enabled** smoke run against your own isolated demo server, run `node smoke.js http://127.0.0.1:5000` in backend. It retains two randomly generated test identities in ignored .env.smoke, creates three labelled listings if absent, books two hours and cancels them. Repeating the run retains cancelled history. Never run against unrelated databases. It uses real public providers and requires network connectivity.
 
@@ -104,7 +110,7 @@ All paths below are relative to /api. Errors include code and message. A fresh q
 3. Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) with frontend as root, npm ci, npm run build and dist output. Set VITE_API_BASE_URL to the HTTPS API including /api. Set Render FRONTEND_ORIGIN to the exact HTTPS production frontend origin. vercel.json handles direct SPA routes. Redeploy after changing environment settings. These deployments were initiated manually, so a Git push alone does not guarantee a new release.
 4. Verify health, direct SPA routes and the walkthrough below before sharing. No uptime pingers or paid add-ons.
 
-Geocoding uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit venue submission, with identifying User-Agent, bounded cache, timeout and at most one request per second on the single instance. Public venue addresses only. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Geocoding uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit venue submission, with identifying User-Agent, bounded cache, timeout and at most one request per second on the single instance. When Nominatim fails, [Photon](https://github.com/komoot/photon) provides an occasional-use OpenStreetMap fallback. A genuine no-match requires a new address. Public venue addresses only. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hourly precipitation probability is matched to the local booked hour and grouped as low (0–29%), moderate (30–59%) or high (60–100%). The [free API](https://open-meteo.com/en/pricing) is for non-commercial use and subject to quotas. The app requests 16 days, caches by coordinates and coverage for up to 30 minutes, and treats missing or malformed data as unavailable. Forecasts are predictions. Cache and rate limits reset on restart.
 
