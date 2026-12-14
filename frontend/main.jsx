@@ -10,17 +10,52 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
-import { Search, ArrowRight, CloudSun } from "lucide-react";
+import { Search, ArrowRight, CloudSun, LocateFixed } from "lucide-react";
 import { api, Session, Card, useLoad, useAction } from "./shared";
 import { Details, History } from "./play";
 import Owner from "./owner";
 import "./styles.css";
 
+function distanceKm(a, b) {
+  const rad = (degrees) => (degrees * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+    Math.cos(rad(a.latitude)) *
+      Math.cos(rad(b.latitude)) *
+      Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
 function Explore() {
   const [query, set] = useState("");
-  const [data, , pending] = useLoad(
+  const [position, locate] = useState(null);
+  const [locating, wait] = useState(false);
+  const [hint, notify] = useState("");
+  function near() {
+    if (position) return locate(null);
+    const failed = () => {
+      notify("Location unavailable. You can still search by area.");
+      wait(false);
+    };
+    if (!navigator.geolocation) return failed();
+    wait(true);
+    notify("");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        locate({ latitude: coords.latitude, longitude: coords.longitude });
+        wait(false);
+      },
+      failed,
+      { timeout: 8000, maximumAge: 60000 },
+    );
+  }
+  const [list, , pending] = useLoad(
     "/turfs?search=" + encodeURIComponent(query),
   );
+  const data = position
+    ? list
+        ?.map((t) => ({ ...t, km: distanceKm(position, t) }))
+        .sort((a, b) => a.km - b.km)
+    : list;
   return (
     <>
       <section className="hero">
@@ -63,12 +98,28 @@ function Explore() {
       </section>
       <div className="row mb-5">
         <h2>{query ? "Results for “" + query + "”" : "Explore turfs"}</h2>
-        {data && (
-          <p>
-            {data.length} ground{data.length !== 1 && "s"}
-          </p>
-        )}
+        <div className="row">
+          {data && (
+            <p>
+              {data.length} ground{data.length !== 1 && "s"}
+            </p>
+          )}
+          <button
+            disabled={locating}
+            aria-pressed={!!position}
+            onClick={near}
+            className="outline flex gap-2 items-center"
+          >
+            <LocateFixed size={16} />
+            {position
+              ? "Clear distance sort"
+              : locating
+                ? "Locating…"
+                : "Near me"}
+          </button>
+        </div>
       </div>
+      {hint && <p role="status">{hint}</p>}
       {!data ? (
         pending
       ) : data.length ? (

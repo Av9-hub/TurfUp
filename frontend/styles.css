@@ -427,6 +427,23 @@ dialog::backdrop {
     font-size: 23px;
   }
 }
+.jump {
+  display: none;
+}
+@media (max-width: 900px) {
+  .jump {
+    display: block;
+    position: sticky;
+    bottom: 12px;
+    margin-top: 12px;
+  }
+  .jump .btn {
+    box-shadow: 0 3px 16px #15362630;
+  }
+  aside {
+    scroll-margin-top: 12px;
+  }
+}
 .search .btn,
 .search svg {
   flex: none;

@@ -1,5 +1,5 @@
 import React, { useState, useContext, useRef, useEffect } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   api,
   Session,
@@ -15,6 +15,7 @@ import {
 export function Details() {
   const { id } = useParams();
   const [date, setDate] = useState(day());
+  const [notice, setNotice] = useState("");
   const [data, reload, pending] = useLoad(
     "/turfs/" + id + "/slots?date=" + date,
   );
@@ -32,15 +33,27 @@ export function Details() {
             value={date}
             min={day()}
             max={day(30)}
-            onChange={(e) => setDate(e.target.value || day())}
+            onChange={(e) => {
+              setNotice("");
+              setDate(e.target.value || day());
+            }}
           />
         </label>
       </div>
-      {data ? <Schedule {...data} date={date} reload={reload} /> : pending}
+      {notice && (
+        <p className="notice" role="alert">
+          {notice}
+        </p>
+      )}
+      {data ? (
+        <Schedule {...data} date={date} reload={reload} setNotice={setNotice} />
+      ) : (
+        pending
+      )}
     </>
   );
 }
-function Schedule({ turf: t, slots, date, reload }) {
+function Schedule({ turf: t, slots, date, reload, setNotice }) {
   const { user } = useContext(Session);
   const [selected, set] = useState([]),
     [ack, agree] = useState(false),
@@ -54,6 +67,7 @@ function Schedule({ turf: t, slots, date, reload }) {
   const high = chosen.some((s) => s.rain >= 60);
   const total = changed?.total ?? chosen.length * t.pricePerHour;
   function toggle(i) {
+    setNotice("");
     const next = selected.includes(i)
       ? selected.filter((j) => j !== i)
       : [...selected, i].sort((a, b) => a - b);
@@ -93,8 +107,9 @@ function Schedule({ turf: t, slots, date, reload }) {
             "NOT_FOUND",
           ].includes(e.code)
         ) {
-          window.alert(e.message);
+          setNotice(e.message);
           reload();
+          window.scrollTo(0, 0);
           return;
         }
         throw e;
@@ -155,8 +170,16 @@ function Schedule({ turf: t, slots, date, reload }) {
               </button>
             ))}
           </div>
+          {chosen.length > 0 && (
+            <div className="jump">
+              <a href="#review" className="btn w-full">
+                Review {chosen.length} {chosen.length === 1 ? "hour" : "hours"}{" "}
+                · {money(total)} ↓
+              </a>
+            </div>
+          )}
         </section>
-        <aside className="card p-6">
+        <aside id="review" className="card p-6">
           <h2>Review booking</h2>
           {!chosen.length && <p>Select an available hour to begin.</p>}
           {chosen.map((s) => (

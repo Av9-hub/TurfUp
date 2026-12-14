@@ -45,7 +45,8 @@ export async function api(path, body, method = body ? "POST" : "GET") {
     sessionStorage.removeItem("token");
     window.location.replace("/login?expired=1");
   }
-  if (!res.ok) throw Object.assign(Error(data.message), data);
+  if (!res.ok)
+    throw Object.assign(Error(data.message), data, { status: res.status });
   return data;
 }
 export function useLoad(path) {
@@ -139,7 +140,8 @@ export function Card({ t, children }) {
       </div>
       <div className="p-5">
         <small>
-          {t.sport} {!t.isActive && " · Inactive"}
+          {t.sport} {!t.isActive && " · Inactive"}{" "}
+          {t.km != null && " · ≈ " + t.km.toFixed(1) + " km"}
         </small>
         <h2>{t.name}</h2>
         <p className="flex gap-2">
