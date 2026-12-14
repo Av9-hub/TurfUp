@@ -31,7 +31,10 @@ export async function geocode(address) {
       },
     );
     if (response.ok) rows = await response.json();
-  } catch {}
+    else console.warn("Nominatim status", response.status);
+  } catch (e) {
+    console.warn("Nominatim failed", e.name, e.cause?.code);
+  }
   check(
     Array.isArray(rows),
     "Address service unavailable. Please retry.",
@@ -88,7 +91,10 @@ async function load(latitude, longitude) {
       "https://api.open-meteo.com/v1/forecast?" + params,
       { signal: AbortSignal.timeout(4000) },
     );
-    if (!response.ok) return empty;
+    if (!response.ok) {
+      console.warn("Open-Meteo status", response.status);
+      return empty;
+    }
     const { hourly, utc_offset_seconds } = await response.json();
     const { time, precipitation_probability: p } = hourly;
     if (
@@ -106,7 +112,8 @@ async function load(latitude, longitude) {
       ]),
     );
     return { fetchedAt: new Date(), at: (t) => values.get(local(t)) ?? null };
-  } catch {
+  } catch (e) {
+    console.warn("Open-Meteo failed", e.name, e.cause?.code);
     return empty;
   }
 }

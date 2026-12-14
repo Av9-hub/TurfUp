@@ -15,13 +15,22 @@ try {
     console.log("TurfUp ready"),
   );
 } catch (error) {
-  console.error("Database startup error", error.name, error.code, error.reason?.type, error.cause?.code);
+  console.error(
+    "Database startup error",
+    error.name,
+    error.code,
+    error.reason?.type,
+    error.cause?.code,
+  );
   for (const server of error.reason?.servers?.values?.() ?? []) {
-    console.error("Replica connection", server.error?.name, server.error?.cause?.code);
+    console.error(
+      "Replica connection",
+      server.error?.name,
+      server.error?.cause?.code,
+    );
   }
   console.error(
     "Startup failed. Check MongoDB access, replica set and indexes.",
   );
   process.exit(1);
 }
-
