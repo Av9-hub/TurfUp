@@ -69,7 +69,7 @@ export async function geocode(address) {
         }
       } else console.warn("Photon status", response.status);
     } catch (e) {
-      console.warn("Photon failed", e.name);
+      console.warn("Photon failed", e.name, e.cause?.code, e.cause?.name);
     }
   }
   check(
@@ -165,3 +165,4 @@ async function load(latitude, longitude) {
     return empty;
   }
 }
+
