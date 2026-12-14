@@ -283,6 +283,7 @@ function App() {
           <a href="https://www.openstreetmap.org/copyright">
             OpenStreetMap contributors
           </a>
+          {" · "}Powered by <a href="https://www.geoapify.com/">Geoapify</a>
         </span>
       </footer>
     </Session.Provider>

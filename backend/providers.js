@@ -8,6 +8,35 @@ function put(cache, key, value) {
 let next = 0,
   nominatimRetry = 0,
   weatherRetry = 0;
+async function geoBackup(address) {
+  try {
+    const params = new URLSearchParams({
+      apiKey: process.env.GEOAPIFY_KEY,
+      text: address,
+      format: "json",
+      limit: 1,
+    });
+    const response = await fetch(
+      "https://api.geoapify.com/v1/geocode/search?" + params,
+      { signal: AbortSignal.timeout(4500), redirect: "error" },
+    );
+    if (!response.ok) return;
+    const { results } = await response.json();
+    if (!Array.isArray(results)) return;
+    if (
+      !results.length ||
+      ["country", "state", "county", "city", "postcode"].includes(
+        results[0].result_type,
+      )
+    )
+      return [];
+    const { lat, lon } = results[0];
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    return [{ lat: String(lat), lon: String(lon) }];
+  } catch {
+    return;
+  }
+}
 export async function geocode(address) {
   const key = address.toLowerCase();
   if (locations.has(key)) return locations.get(key);
@@ -18,8 +47,8 @@ export async function geocode(address) {
     "RATE_LIMIT",
   );
   next = Date.now() + 1100;
-  let rows;
-  if (Date.now() >= nominatimRetry)
+  let rows = process.env.GEOAPIFY_KEY ? await geoBackup(address) : undefined;
+  if (!Array.isArray(rows) && Date.now() >= nominatimRetry)
     try {
       const query = new URLSearchParams({
         q: address,

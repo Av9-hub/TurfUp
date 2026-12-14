@@ -1,5 +1,32 @@
 import test from "node:test";
 
+test("Geoapify accepts venue coordinates and rejects city-only results", async (t) => {
+  const previous = process.env.GEOAPIFY_KEY;
+  process.env.GEOAPIFY_KEY = "test-only";
+  t.after(() => {
+    if (previous === undefined) delete process.env.GEOAPIFY_KEY;
+    else process.env.GEOAPIFY_KEY = previous;
+  });
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json({
+      results: [
+        {
+          result_type: new URL(url).searchParams.get("text"),
+          lat: 12.95,
+          lon: 77.58,
+        },
+      ],
+    }),
+  );
+  const venue = await import("./providers.js?venue");
+  assert.deepEqual(await venue.geocode("amenity"), {
+    latitude: 12.95,
+    longitude: 77.58,
+  });
+  const city = await import("./providers.js?city");
+  await assert.rejects(city.geocode("city"), { status: 400 });
+});
+
 test("WeatherAPI fallback uses exact UTC hours, preserves zero, and rejects invalid values", async (t) => {
   const previous = process.env.WEATHERAPI_KEY;
   process.env.WEATHERAPI_KEY = "test-only";
