@@ -169,8 +169,8 @@ function Editor({ t, close, saved }) {
         />
       </label>
       <p>
-        Public venue addresses are sent to OpenStreetMap Nominatim. Leave out
-        personal information.
+        Public venue addresses are sent to OpenStreetMap Nominatim or Photon.
+        Leave out personal information.
       </p>
       <label>
         Hourly price (₹)

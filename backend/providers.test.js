@@ -29,5 +29,25 @@ test("Timeout, malformed probabilities, cache, horizon and location isolation", 
   assert.equal(await weather(point, now), result);
   await weather({ ...point, latitude: 14 }, now);
   assert.equal((await weather(point, now + 30 * 24 * hour)).at(now), null);
-  assert.equal(mock.mock.callCount(), 4);
+  assert.equal(mock.mock.callCount(), 5);
 });
+test("OSM geocoding uses a validated Photon point only when Nominatim is down", async (t) => {
+  const provider = await import("./providers.js?fallback");
+  const lookup = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.startsWith("https://nominatim.")) return { ok: false, status: 503 };
+    assert(url.startsWith("https://photon.komoot.io/"));
+    return {
+      ok: true,
+      json: async () => ({
+        features: [
+          { geometry: { type: "Point", coordinates: [77.59, 12.95] } },
+        ],
+      }),
+    };
+  });
+  const first = await provider.geocode("A public sports venue");
+  assert.deepEqual(first, { latitude: 12.95, longitude: 77.59 });
+  assert.deepEqual(await provider.geocode("A PUBLIC SPORTS VENUE"), first);
+  assert.equal(lookup.mock.callCount(), 2);
+});
+

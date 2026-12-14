@@ -5,7 +5,9 @@ function put(cache, key, value) {
   if (cache.size >= 300) cache.delete(cache.keys().next().value);
   cache.set(key, value);
 }
-let next = 0;
+let next = 0,
+  nominatimRetry = 0,
+  weatherRetry = 0;
 export async function geocode(address) {
   const key = address.toLowerCase();
   if (locations.has(key)) return locations.get(key);
@@ -17,23 +19,58 @@ export async function geocode(address) {
   );
   next = Date.now() + 1100;
   let rows;
-  try {
-    const query = new URLSearchParams({
-      q: address,
-      format: "jsonv2",
-      limit: "1",
-    });
-    const response = await fetch(
-      "https://nominatim.openstreetmap.org/search?" + query,
-      {
+  if (Date.now() >= nominatimRetry)
+    try {
+      const query = new URLSearchParams({
+        q: address,
+        format: "jsonv2",
+        limit: "1",
+      });
+      const response = await fetch(
+        "https://nominatim.openstreetmap.org/search?" + query,
+        {
+          headers: { "User-Agent": process.env.GEOCODING_USER_AGENT },
+          signal: AbortSignal.timeout(5000),
+        },
+      );
+      if (response.ok) rows = await response.json();
+      else {
+        nominatimRetry = Date.now() + 30 * 60000;
+        console.warn("Nominatim status", response.status);
+      }
+    } catch (e) {
+      console.warn("Nominatim failed", e.name, e.cause?.code);
+    }
+  // Only fall back on service failure. Respect an explicit no-match result.
+  if (!Array.isArray(rows)) {
+    try {
+      const params = new URLSearchParams({
+        q: address,
+        limit: "1",
+        lang: "en",
+      });
+      const response = await fetch("https://photon.komoot.io/api/?" + params, {
         headers: { "User-Agent": process.env.GEOCODING_USER_AGENT },
-        signal: AbortSignal.timeout(5000),
-      },
-    );
-    if (response.ok) rows = await response.json();
-    else console.warn("Nominatim status", response.status);
-  } catch (e) {
-    console.warn("Nominatim failed", e.name, e.cause?.code);
+        signal: AbortSignal.timeout(4000),
+      });
+      if (response.ok) {
+        const { features } = await response.json();
+        if (Array.isArray(features)) {
+          rows = features.map((f) => {
+            const [lon, lat] = f.geometry.coordinates;
+            if (
+              f.geometry.type !== "Point" ||
+              !Number.isFinite(lat) ||
+              !Number.isFinite(lon)
+            )
+              throw Error("Invalid point");
+            return { lat: String(lat), lon: String(lon) };
+          });
+        }
+      } else console.warn("Photon status", response.status);
+    } catch (e) {
+      console.warn("Photon failed", e.name);
+    }
   }
   check(
     Array.isArray(rows),
@@ -79,6 +116,7 @@ export async function weather({ latitude, longitude }, start) {
   return data;
 }
 async function load(latitude, longitude) {
+  if (Date.now() < weatherRetry) return empty;
   try {
     const params = new URLSearchParams({
       latitude,
@@ -89,9 +127,19 @@ async function load(latitude, longitude) {
     });
     const response = await fetch(
       "https://api.open-meteo.com/v1/forecast?" + params,
-      { signal: AbortSignal.timeout(4000) },
+      {
+        signal: AbortSignal.timeout(4000),
+        headers: {
+          "User-Agent":
+            process.env.GEOCODING_USER_AGENT || "TurfUpEvaluation/1.0",
+        },
+      },
     );
     if (!response.ok) {
+      if (response.status === 429)
+        weatherRetry =
+          Date.now() +
+          Math.max(60, Number(response.headers.get("retry-after")) || 0) * 1000;
       console.warn("Open-Meteo status", response.status);
       return empty;
     }
